@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fcfcfc">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tipover">
+<meta name="description" content="Tipover: prototype puzzle game by Game Studio.">
+<title>Tipover</title>
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;}
+body{position:fixed;inset:0;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#fcfcfc;color:#141414;color-scheme:light;font-family:-apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif;font-size:13px;line-height:1.385;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+#root{width:100%;height:100%;max-width:480px;margin:0 auto;}
+#root>*{height:100%!important;}
+#root,#root *{touch-action:none;}
+#root [role="dialog"][aria-label="Settings"]>div,#root [role="dialog"][aria-label="Settings"]>div *{touch-action:pan-y;}
+#root [role="dialog"][aria-label="Settings"]>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+#root input[type="range"]{touch-action:none;}
+:where(strong,b){font-weight:600;}
+h1,h2,h3,p{margin-top:0;}
+button{-webkit-appearance:none;appearance:none;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>document.addEventListener("touchmove",function(e){var t=e.target;if(t&&t.closest&&t.closest("input[type=range],[role=dialog][aria-label=Settings]"))return;if(e.cancelable)e.preventDefault();},{passive:false});document.addEventListener("gesturestart",function(e){e.preventDefault();});</script>
+<noscript>Tipover needs JavaScript to play.</noscript>
+<script src="./app.js?v=facabdc335" defer></script>
+</body>
+</html>
