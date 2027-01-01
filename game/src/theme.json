@@ -1,0 +1,153 @@
+{
+  "bg": {
+    "base": "#fcfcfc",
+    "subtle": "#f7f7f7",
+    "elevated": "#fcfcfc"
+  },
+  "text": {
+    "primary": "#141414",
+    "secondary": "#14141499",
+    "tertiary": "#14141466",
+    "onColor": "#fcfcfc",
+    "onPrimary": "#fcfcfc",
+    "accent": "#0c64c1",
+    "success": "#009957",
+    "warning": "#c27400",
+    "danger": "#c21d2e",
+    "accentDeep": "#084382",
+    "successDeep": "#00673a",
+    "warningDeep": "#824e00",
+    "dangerDeep": "#82131f"
+  },
+  "fill": {
+    "primary": "#070707",
+    "primaryHover": "#2f2f2f",
+    "secondary": "#77777717",
+    "secondaryHover": "#77777726",
+    "hover": "#1414140f",
+    "pressed": "#14141417",
+    "accent": "#1084fe",
+    "controlChecked": "#070707",
+    "accentSubtle": "#1084fe17",
+    "successSubtle": "#00c97217",
+    "warningSubtle": "#ff980017",
+    "dangerSubtle": "#ff263c17"
+  },
+  "border": {
+    "subtle": "#1414140d",
+    "weak": "#1414141a",
+    "default": "#14141426",
+    "strong": "#1414144d",
+    "focus": "#14141466"
+  },
+  "kind": "light",
+  "font": {
+    "family": "-apple-system, BlinkMacSystemFont, system-ui, \"Segoe UI\", sans-serif",
+    "mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    "heading1": {
+      "fontSize": "30px",
+      "lineHeight": "36px",
+      "letterSpacing": "-0.4px"
+    },
+    "heading2": {
+      "fontSize": "24px",
+      "lineHeight": "30px",
+      "letterSpacing": "-0.25px"
+    },
+    "heading3": {
+      "fontSize": "20px",
+      "lineHeight": "26px",
+      "letterSpacing": "-0.1px"
+    },
+    "body1": {
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "letterSpacing": "0.1px"
+    },
+    "subtext": {
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "letterSpacing": "0.1px"
+    },
+    "table": {
+      "fontSize": "15px",
+      "lineHeight": "22px",
+      "letterSpacing": "0.1px"
+    },
+    "metric": {
+      "fontSize": "24px",
+      "lineHeight": "30px",
+      "letterSpacing": "-0.25px"
+    },
+    "body2": {
+      "fontSize": "13px",
+      "lineHeight": "18px",
+      "letterSpacing": "-0.08px"
+    },
+    "label": {
+      "fontSize": "12px",
+      "lineHeight": "16px",
+      "letterSpacing": "0"
+    },
+    "caption": {
+      "fontSize": "11px",
+      "lineHeight": "16px",
+      "letterSpacing": "0.055px"
+    },
+    "code": {
+      "fontSize": "13px",
+      "lineHeight": "20px",
+      "letterSpacing": "0"
+    }
+  },
+  "weight": {
+    "regular": 400,
+    "medium": 500,
+    "semibold": 600
+  },
+  "radius": {
+    "sm": 4,
+    "md": 8,
+    "lg": 12,
+    "xl": 16,
+    "full": 9999
+  },
+  "motion": {
+    "hover": "140ms",
+    "easing": "ease"
+  },
+  "dataviz": {
+    "categorical": [
+      "#1084FE",
+      "#FF9800",
+      "#00BCA6"
+    ],
+    "other": "#777777",
+    "negative": "#FF263C",
+    "singleSeriesRest": "#80BEFE",
+    "areaAlpha": "29",
+    "bandAlpha": "40",
+    "blueTint": "#1084FE29",
+    "blue5": "#084382",
+    "sequential": [
+      "#80BEFE",
+      "#459FFE",
+      "#1084FE",
+      "#0C64C1",
+      "#084382"
+    ],
+    "diverging": [
+      "#C21D2E",
+      "#FF8C98",
+      "#E8E8E8",
+      "#80BEFE",
+      "#0C64C1"
+    ]
+  },
+  "chart": [
+    "#141414",
+    "#14141466",
+    "color-mix(in srgb, #14141466 45%, transparent)",
+    "#77777717"
+  ]
+}
