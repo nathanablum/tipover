@@ -1,0 +1,13 @@
+import { handleExport } from "../../lib/runs.js";
+
+export default async function handler(req, res) {
+  try {
+    await handleExport(req, res);
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) {
+      res.writeHead(500, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify({ error: "server error" }));
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, normalize, resolve, sep } from "node:path";
 import { handleScores } from "./lib/scores.js";
+import { handleCreateRun, handleExport, handleSavedRun, handleStats } from "./lib/runs.js";
 
 const ROOT = resolve(".");
 const PORT = Number(process.env.PORT || 8787);
@@ -45,6 +46,22 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
     if (url.pathname === "/api/scores") {
       await handleScores(req, res);
+      return;
+    }
+    if (url.pathname === "/api/runs") {
+      await handleCreateRun(req, res);
+      return;
+    }
+    if (url.pathname === "/api/runs/saved") {
+      await handleSavedRun(req, res);
+      return;
+    }
+    if (url.pathname === "/api/runs/export") {
+      await handleExport(req, res);
+      return;
+    }
+    if (url.pathname === "/api/stats") {
+      await handleStats(req, res);
       return;
     }
     if (req.method !== "GET" && req.method !== "HEAD") {
