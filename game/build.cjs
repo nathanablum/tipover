@@ -16,14 +16,20 @@ function get(dotted) {
 }
 async function build(options = {}) {
   let src = fs.readFileSync(options.source || source, 'utf8');
-  if (!src.includes('useGrokTheme')) throw new Error('Expected canvas source using useGrokTheme');
+  // The game source takes its React hooks from "grok/canvas", which the plugin below replaces.
+  if (!/from\s+["']grok\/canvas["']/.test(src)) throw new Error('Build guard: expected the game source, which imports from "grok/canvas"');
   // Inline fixed theme colors directly; keep the original game logic unchanged.
   src = src.replace(/\btheme\.([A-Za-z]+\.[A-Za-z]+)/g, (all, key) => {
     const v = get(key);
     if (typeof v !== 'string') throw new Error('Unknown theme value: ' + key);
     return JSON.stringify(v);
   });
-  src = src.replace('function lbIsStandalone(): boolean {\n  return false;\n}', 'function lbIsStandalone(): boolean {\n  return true;\n}');
+  // Switch the leaderboard to the live API. Stop the build if the switch is missing or duplicated:
+  // without it the published game would quietly keep scores on each device only.
+  const standalone = /function lbIsStandalone\(\): boolean \{\s*return false;\s*\}/g;
+  const switches = (src.match(standalone) || []).length;
+  if (switches !== 1) throw new Error('Build guard: expected exactly one "function lbIsStandalone(): boolean { return false; }" in the game source, found ' + switches + '. The published game needs it to use the live leaderboard.');
+  src = src.replace(standalone, 'function lbIsStandalone(): boolean {\n  return true;\n}');
   const result = await esbuild.build({
     stdin: { contents: 'import App from "tipover-app";\nimport {createRoot} from "react-dom/client";\nimport React from "react";\ncreateRoot(document.getElementById("root")).render(React.createElement(App));', resolveDir: dir, loader: 'tsx' },
     bundle: true, write: false, format: 'iife', platform: 'browser', target: ['safari15', 'es2020'],

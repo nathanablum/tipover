@@ -33,3 +33,4 @@ Work on a branch named `claude/<feature>`, and add a note of what changed at the
 ## Handoff log
 
 - 2027-01-01: Added game source for lb-9 and the portable build.
+- 2027-01-01: lb-10 on `claude/leaderboard-prompt` (Claude). The save-your-score prompt now appears only when the score would change the board: a new best for a name already on it, or a top 10 score for anyone else. Quits are now logged on Restart and on leaving the page; a run left in the background is parked on the device and logged on the next visit unless play resumes. `build.cjs` now stops if the live-leaderboard switch is missing. Root `index.html` and `app.js` are regenerated with `npm run release`.

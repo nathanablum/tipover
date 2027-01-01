@@ -308,7 +308,7 @@ function simulateTip(g: Grid, groups: number[][], nextId: number) {
 
 
 const PUZZLE_IDS: Mode[] = ["1", "2", "3", "4", "5", "6"];
-const BUILD_VERSION = "lb-9";
+const BUILD_VERSION = "lb-10";
 const PROGRESS_KEY = "tipover-spite-tower";
 type GoldKind = "chain" | "finishChain" | "overhang" | "setup" | "combo";
 const GOLD: Record<string, { kind: GoldKind; text: string }> = {
@@ -930,6 +930,25 @@ function analyticsSend(payload: AnalyticsPayload, entry: AnalyticsEntry) {
     }).catch(() => {});
   } catch { /* Analytics is optional. */ }
 }
+// A run left in the background may never come back: phones can drop the page without telling it.
+// Its quit is parked on the device and sent on the next visit, unless play resumed first.
+const ANALYTICS_PARKED_KEY = "tipover-parked-quit";
+function analyticsParkQuit(payload: AnalyticsPayload) {
+  try { localStorage.setItem(ANALYTICS_PARKED_KEY, JSON.stringify(payload)); } catch { /* Analytics is optional. */ }
+}
+function analyticsUnparkQuit() {
+  try { localStorage.removeItem(ANALYTICS_PARKED_KEY); } catch { /* Analytics is optional. */ }
+}
+function analyticsSendParkedQuit() {
+  try {
+    const raw = localStorage.getItem(ANALYTICS_PARKED_KEY);
+    if (!raw) return;
+    localStorage.removeItem(ANALYTICS_PARKED_KEY);
+    const parked = JSON.parse(raw) as Partial<AnalyticsPayload> | null;
+    if (!parked || parked.endReason !== "quit") return;
+    analyticsFetch("/api/runs", JSON.stringify(parked), true).catch(() => {});
+  } catch { /* Analytics is optional. */ }
+}
 function RunPercentile({ light = false }: { light?: boolean }) {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -953,6 +972,7 @@ function RunPercentile({ light = false }: { light?: boolean }) {
   );
 }
 try { analyticsDevice(); } catch { /* Analytics is optional. */ }
+try { analyticsSendParkedQuit(); } catch { /* Analytics is optional. */ }
 
 function createGame(canvas: HTMLCanvasElement, stage: HTMLElement, root: HTMLElement, ctx: CanvasRenderingContext2D, onUI: (ui: UI) => void): Game {
   let mode: Mode = "1";
@@ -2199,30 +2219,51 @@ function createGame(canvas: HTMLCanvasElement, stage: HTMLElement, root: HTMLEle
     }
     writeProgress(progress);
   }
+  function analyticsPayload(endReason: AnalyticsPayload["endReason"]): AnalyticsPayload {
+    return {
+      device: analyticsDevice(),
+      build: BUILD_VERSION,
+      score,
+      durationMs: Math.max(0, Math.round(Date.now() - runStartedAt)),
+      piecesPlaced: used,
+      linesCleared: cleared,
+      tipOversEarned: analyticsTipsEarned,
+      tipOversUsed: analyticsTipsUsed,
+      chains: analyticsChains,
+      maxChain: analyticsMaxChain,
+      endReason,
+      goalsCompleted: goalSave.done.length,
+      savedToLeaderboard: false,
+    };
+  }
   function analyticsEnd(endReason: AnalyticsPayload["endReason"]) {
     try {
       if (analyticsEnded) return;
       analyticsEnded = true;
+      analyticsUnparkQuit();
       if (endReason === "quit" && score <= 0) return;
       const entry: AnalyticsEntry = { percentile: null, runId: null, saved: false, savedSent: false };
       analyticsCurrent = entry;
-      analyticsSend({
-        device: analyticsDevice(),
-        build: BUILD_VERSION,
-        score,
-        durationMs: Math.max(0, Math.round(Date.now() - runStartedAt)),
-        piecesPlaced: used,
-        linesCleared: cleared,
-        tipOversEarned: analyticsTipsEarned,
-        tipOversUsed: analyticsTipsUsed,
-        chains: analyticsChains,
-        maxChain: analyticsMaxChain,
-        endReason,
-        goalsCompleted: goalSave.done.length,
-        savedToLeaderboard: false,
-      }, entry);
+      analyticsSend(analyticsPayload(endReason), entry);
       analyticsNotify();
     } catch { /* Analytics is optional. */ }
+  }
+  // Leaving a run unfinished counts as a quit: Home, Restart, or closing the page.
+  function analyticsQuit() {
+    try { if (!gameOver) analyticsEnd("quit"); } catch { /* Analytics is optional. */ }
+  }
+  function analyticsPark() {
+    try {
+      if (gameOver || analyticsEnded || score <= 0) return;
+      analyticsParkQuit(analyticsPayload("quit"));
+    } catch { /* Analytics is optional. */ }
+  }
+  function onAnalyticsPageHide(e: PageTransitionEvent) {
+    // A page kept for back/forward can return with the run intact, so its quit is only parked.
+    if (e.persisted) analyticsPark(); else analyticsQuit();
+  }
+  function onAnalyticsVisibility() {
+    if (document.visibilityState === "hidden") analyticsPark(); else analyticsUnparkQuit();
   }
   function loadMode(next: Mode) {
     try {
@@ -2390,6 +2431,9 @@ function createGame(canvas: HTMLCanvasElement, stage: HTMLElement, root: HTMLEle
   window.addEventListener("pageshow", onVisibilityRecover);
   window.addEventListener("focus", checkIdleEnd);
   document.addEventListener("visibilitychange", onVisibilityRecover);
+  window.addEventListener("pagehide", onAnalyticsPageHide);
+  window.addEventListener("pageshow", analyticsUnparkQuit);
+  document.addEventListener("visibilitychange", onAnalyticsVisibility);
   for (const name of audioEvents) document.addEventListener(name, onAudioGesture, { capture: true, passive: true });
 
   function onUISound(e: Event) {
@@ -2416,8 +2460,8 @@ function createGame(canvas: HTMLCanvasElement, stage: HTMLElement, root: HTMLEle
     },
     runLog: () => JSON.stringify({ build: BUILD_VERSION, exportedAt: new Date().toISOString(), runs, progress, goals: { done: goalSave.done, counters: goalSave.counters, theme: goalTheme, active: activeGoalIndex(goalSave) < 0 ? null : GOALS[activeGoalIndex(goalSave)].text, events: goalSave.events } }),
     loadMode: (next: Mode) => { onboarding = false; loadMode(next); },
-    restart: () => { onboarding = false; loadMode(mode); },
-    analyticsQuit: () => { try { if (!gameOver) analyticsEnd("quit"); } catch { /* Analytics is optional. */ } },
+    restart: () => { onboarding = false; analyticsQuit(); loadMode(mode); },
+    analyticsQuit,
     down, move, up, startPreview, endPreview,
     toggleMute: () => {
       const previous = soundGesture;
@@ -2466,6 +2510,9 @@ function createGame(canvas: HTMLCanvasElement, stage: HTMLElement, root: HTMLEle
       window.removeEventListener("pageshow", onVisibilityRecover);
       window.removeEventListener("focus", checkIdleEnd);
       document.removeEventListener("visibilitychange", onVisibilityRecover);
+      window.removeEventListener("pagehide", onAnalyticsPageHide);
+      window.removeEventListener("pageshow", analyticsUnparkQuit);
+      document.removeEventListener("visibilitychange", onAnalyticsVisibility);
       for (const name of audioEvents) document.removeEventListener(name, onAudioGesture, true);
       root.removeEventListener("click", onUISound);
       stopSounds();
@@ -3164,8 +3211,18 @@ function lbLocalRead(): LBRow[] {
   const raw = localStorage.getItem(LB_PREVIEW_KEY);
   return raw ? lbParse(JSON.parse(raw)) : [];
 }
-function lbQualifies(score: number, rows: LBRow[]): boolean {
+function lbSavedName(): string {
+  try { return lbCleanName(localStorage.getItem(LB_NAME_KEY) || ""); } catch { return ""; }
+}
+function lbSameName(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+// The board keeps one row per name, its best score. Only offer to save a score that would
+// change the board: a new best for a player already on it, or a top 10 score for anyone else.
+function lbQualifies(score: number, rows: LBRow[], savedName = ""): boolean {
   if (!Number.isInteger(score) || score <= 0 || score > 100000) return false;
+  const own = savedName ? rows.find((r: LBRow) => lbSameName(r.name, savedName)) : undefined;
+  if (own) return score > own.score;
   return rows.length < 10 || score > rows[9].score;
 }
 function lbDate(value: string): string {
@@ -3263,7 +3320,7 @@ function LeaderboardScreen({ onBack }: { onBack: () => void }) {
 function LeaderboardEnd({ score, visible, ui }: { score: number; visible: boolean; ui?: UI }) {
   const [stage, setStage] = useState<"closed" | "name" | "board">("closed");
   const [data, setData] = useState<LBData | null>(null);
-  const [name, setName] = useState(() => { try { return lbCleanName(localStorage.getItem(LB_NAME_KEY) || ""); } catch { return ""; } });
+  const [name, setName] = useState(lbSavedName);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [failed, setFailed] = useState(false);
@@ -3275,7 +3332,7 @@ function LeaderboardEnd({ score, visible, ui }: { score: number; visible: boolea
     lbRequest().then((d: LBData) => {
       if (!active) return;
       setData(d);
-      if (lbQualifies(score, d.rows)) setStage("name");
+      if (lbQualifies(score, d.rows, lbSavedName())) setStage("name");
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [score]);
@@ -3292,7 +3349,7 @@ function LeaderboardEnd({ score, visible, ui }: { score: number; visible: boolea
       analyticsMarkSaved(analyticsEntry);
       try { localStorage.setItem(LB_NAME_KEY, clean); } catch { /* Name stays for this session. */ }
       let idx = -1;
-      d.rows.forEach((r: LBRow, i: number) => { if (r.name === clean && r.score === score) idx = i; });
+      d.rows.forEach((r: LBRow, i: number) => { if (lbSameName(r.name, clean) && r.score === score) idx = i; });
       setData(d);
       setHighlight(idx);
       setStage("board");
@@ -3307,10 +3364,12 @@ function LeaderboardEnd({ score, visible, ui }: { score: number; visible: boolea
 
   if (!visible) return null;
   if (stage === "board") {
+    // Saved under a name that already holds a higher score: the board keeps that one.
+    const kept = data ? data.rows.find((r: LBRow) => lbSameName(r.name, clean) && r.score > score) : undefined;
     return (
       <>
         <LeaderboardPanel data={data} highlight={highlight} onBack={() => setStage("closed")} showPercentile />
-        {highlight < 0 && <div role="status" data-grok-keep-colors="true" style={{ position: "fixed", bottom: 16, left: 16, right: 16, zIndex: 15, textAlign: "center", color: "#fff8e8", pointerEvents: "none" }}>Score saved. This score is no longer in the top 10.</div>}
+        {highlight < 0 && <div role="status" data-grok-keep-colors="true" style={{ position: "fixed", bottom: 16, left: 16, right: 16, zIndex: 15, textAlign: "center", color: "#fff8e8", pointerEvents: "none" }}>{kept ? "Score saved. " + kept.name + "'s best of " + kept.score + " stays on the board." : "Score saved. This score is no longer in the top 10."}</div>}
       </>
     );
   }
